@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Predictive Maintenance &amp; Real-Time Alerting</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-title">
+      <div class="brand-mark" aria-hidden="true">PM</div>
+      <div>
+        <h1>Predictive Maintenance Console</h1>
+        <p class="subtitle">Real-time industrial telemetry, 24h failure prediction &amp; automated alerting</p>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <div class="pill stream-pill" id="streamStatusPill">
+        <span class="pulse-dot" id="streamDot" aria-hidden="true"></span>
+        <span id="streamStatusText">CONNECTING</span>
+      </div>
+
+      <div class="pill model-pill" id="modelBadge">Model: Loading...</div>
+
+      <label class="threshold-control" for="thresholdSlider">
+        <span>Alert Threshold: <strong id="thresholdDisplay">0.70</strong></span>
+        <input id="thresholdSlider" type="range" min="0.50" max="0.95" step="0.05" value="0.70" />
+      </label>
+
+      <button type="button" class="btn btn-secondary" id="toggleStreamBtn">Pause Stream</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="kpi-grid" aria-label="Fleet KPIs">
+      <article class="kpi-card">
+        <span class="kpi-label">Fleet Health</span>
+        <strong class="kpi-value" id="kpiFleetHealth">-- / --</strong>
+        <span class="kpi-meta" id="kpiFleetSub">Awaiting telemetry</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Highest 24h Risk</span>
+        <strong class="kpi-value" id="kpiMaxRisk">--%</strong>
+        <span class="kpi-meta" id="kpiMaxRiskMachine">--</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Open Alerts</span>
+        <strong class="kpi-value" id="kpiOpenAlerts">0</strong>
+        <span class="kpi-meta" id="kpiTotalAlerts">0 total recorded</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Avg Sensor Drift</span>
+        <strong class="kpi-value" id="kpiAvgDrift">0.00σ</strong>
+        <span class="kpi-meta" id="kpiDriftSub">Baseline z-score</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Webhooks Delivered</span>
+        <strong class="kpi-value" id="kpiWebhooks">0</strong>
+        <span class="kpi-meta">Real-time HTTP POST sink</span>
+      </article>
+    </section>
+
+    <section class="panel" aria-labelledby="fleetHeading">
+      <div class="panel-header">
+        <div>
+          <h2 id="fleetHeading">Equipment Fleet Telemetry (7 Live Sensors)</h2>
+          <p class="panel-sub">Inject degradation, calibration drift, or dropped packets to test ML inference and alerting.</p>
+        </div>
+      </div>
+      <div class="fleet-grid" id="fleetGrid"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="chartHeading">
+      <div class="panel-header chart-header">
+        <div>
+          <h2 id="chartHeading">Live Telemetry &amp; Failure Probability Trend</h2>
+          <p class="panel-sub" id="chartCaption">Showing last 60 samples</p>
+        </div>
+        <div class="chart-controls">
+          <label>
+            <span class="sr-only">Select Machine</span>
+            <select id="chartMachineSelect" aria-label="Select machine for chart"></select>
+          </label>
+          <label>
+            <span class="sr-only">Select Metric</span>
+            <select id="chartMetricSelect" aria-label="Select metric for chart">
+              <option value="failure_probability">Failure Probability (24h)</option>
+              <option value="temperature_c">Temperature (°C)</option>
+              <option value="vibration_mm_s">Vibration (mm/s)</option>
+              <option value="pressure_bar">Pressure (bar)</option>
+              <option value="rpm">Rotational Speed (RPM)</option>
+              <option value="current_amps">Motor Current (A)</option>
+              <option value="acoustic_db">Acoustic Level (dB)</option>
+              <option value="oil_viscosity_cst">Oil Viscosity (cSt)</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="chart-wrapper">
+        <canvas id="telemetryChart" aria-label="Live sensor time-series chart" role="img"></canvas>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="alertsHeading">
+      <div class="panel-header tabs-header">
+        <div>
+          <h2 id="alertsHeading">Real-Time Alerts &amp; Diagnostics</h2>
+          <p class="panel-sub">Automated alerts fire with cooldown deduplication when probability exceeds threshold.</p>
+        </div>
+        <div class="tab-buttons" role="tablist" aria-label="Diagnostics tabs">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="alertsTab">Alert History</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="webhooksTab">Webhook Sink Payloads</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="metricsTab">Model Evaluation</button>
+        </div>
+      </div>
+
+      <div id="liveAlertBanner" class="sr-only" aria-live="polite"></div>
+
+      <div id="alertsTab" class="tab-panel active">
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Machine</th>
+                <th>Probability</th>
+                <th>Severity</th>
+                <th>Top Risk Drivers</th>
+                <th>Webhook</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="alertsTableBody">
+              <tr><td colspan="8" class="empty-cell">No alerts triggered yet. Click "Simulate Failure" on a machine card to test.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="webhooksTab" class="tab-panel">
+        <div id="webhookList" class="webhook-list">
+          <p class="empty-cell">No webhook deliveries recorded yet.</p>
+        </div>
+      </div>
+
+      <div id="metricsTab" class="tab-panel">
+        <div id="modelMetricsView" class="metrics-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+{
+  "selected_model": "RandomForestClassifier",
+  "trained_at_utc": "2026-12-10T12:00:25.588376+00:00",
+  "window_size": 10,
+  "train_rows": 8371,
+  "test_rows": 2752,
+  "positive_rate_test": 0.1363,
+  "evaluations": {
+    "RandomForestClassifier": {
+      "roc_auc": 0.9987,
+      "pr_auc": 0.9923,
+      "threshold_0_70": {
+        "precision": 0.9768,
+        "recall": 0.8987,
+        "f1": 0.9361,
+        "confusion_matrix": [
+          [
+            2369,
+            8
+          ],
+          [
+            38,
+            337
+          ]
+        ]
+      },
+      "threshold_0_50": {
+        "precision": 0.9421,
+        "recall": 0.9547,
+        "f1": 0.9483
+      }
+    },
+    "HistGradientBoostingClassifier": {
+      "roc_auc": 0.9987,
+      "pr_auc": 0.9923,
+      "threshold_0_70": {
+        "precision": 0.9538,
+        "recall": 0.936,
+        "f1": 0.9448,
+        "confusion_matrix": [
+          [
+            2360,
+            17
+          ],
+          [
+            24,
+            351
+          ]
+        ]
+      },
+      "threshold_0_50": {
+        "precision": 0.9464,
+        "recall": 0.9413,
+        "f1": 0.9439
+      }
+    }
+  },
+  "sensor_importances": {
+    "temperature_c": 0.0965,
+    "vibration_mm_s": 0.3397,
+    "pressure_bar": 0.0068,
+    "rpm": 0.0032,
+    "current_amps": 0.0962,
+    "acoustic_db": 0.1354,
+    "oil_viscosity_cst": 0.3222
+  },
+  "baseline_stats": {
+    "temperature_c": {
+      "mean": 66.2936,
+      "std": 2.5282,
+      "median": 66.188
+    },
+    "vibration_mm_s": {
+      "mean": 1.8993,
+      "std": 0.303,
+      "median": 1.887
+    },
+    "pressure_bar": {
+      "mean": 101.9517,
+      "std": 2.2491,
+      "median": 101.979
+    },
+    "rpm": {
+      "mean": 1497.8464,
+      "std": 22.792,
+      "median": 1497.89
+    },
+    "current_amps": {
+      "mean": 21.2731,
+      "std": 1.1823,
+      "median": 21.2575
+    },
+    "acoustic_db": {
+      "mean": 62.6489,
+      "std": 2.2082,
+      "median": 62.617
+    },
+    "oil_viscosity_cst": {
+      "mean": 45.354,
+      "std": 1.0805,
+      "median": 45.3935
+    }
+  }
+}
